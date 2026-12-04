@@ -1,0 +1,2214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Halo Browser — Heaven Edition 2.0</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --sky-top: #2f7ce5;
+      --sky-mid: #6cb4ff;
+      --sky-low: #b8dcff;
+      --horizon-gold: #ffe9b8;
+      --chrome-bg: linear-gradient(180deg, rgba(64, 134, 218, 0.42) 0%, rgba(112, 168, 232, 0.36) 100%);
+      --chrome-border: rgba(255, 255, 255, 0.38);
+      --tab-active-bg: rgba(225, 239, 255, 0.58);
+      --text-primary: #182232;
+      --text-secondary: #1e293b;
+      --glass-card-bg: linear-gradient(155deg, rgba(242, 247, 255, 0.58) 0%, rgba(235, 244, 255, 0.44) 100%);
+      --glass-card-border: rgba(255, 255, 255, 0.72);
+      --search-bg: rgba(255, 255, 255, 0.68);
+    }
+
+    body.twilight-mode {
+      --sky-top: #0b1636;
+      --sky-mid: #1a336b;
+      --sky-low: #3a568f;
+      --horizon-gold: #c99a5b;
+      --chrome-bg: linear-gradient(180deg, rgba(16, 26, 54, 0.64) 0%, rgba(24, 38, 76, 0.56) 100%);
+      --chrome-border: rgba(145, 180, 255, 0.28);
+      --tab-active-bg: rgba(34, 52, 96, 0.72);
+      --text-primary: #eef4ff;
+      --text-secondary: #c5d6f5;
+      --glass-card-bg: linear-gradient(155deg, rgba(35, 53, 94, 0.58) 0%, rgba(20, 32, 64, 0.42) 100%);
+      --glass-card-border: rgba(165, 198, 255, 0.36);
+      --search-bg: rgba(25, 39, 74, 0.68);
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+    }
+
+    body {
+      margin: 0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: #0e1626;
+      color: var(--text-primary);
+      overflow: hidden;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Browser Window Container */
+    .browser-window {
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-mid) 45%, var(--sky-low) 74%, var(--horizon-gold) 88%, #85a9e0 100%);
+    }
+
+    /* Fullscreen Wallpaper Layer with Breathing Zoom & Parallax */
+    @keyframes wallpaperBreathe {
+      0%, 100% {
+        transform: scale(1.01) translate3d(0px, 0px, 0);
+      }
+      50% {
+        transform: scale(1.045) translate3d(0px, -6px, 0);
+      }
+    }
+
+    .wallpaper-layer {
+      position: absolute;
+      inset: -16px;
+      z-index: 0;
+      background-image:
+        linear-gradient(180deg, rgba(47, 124, 229, 0.14) 0%, rgba(255, 255, 255, 0) 28%, rgba(255, 244, 214, 0.08) 100%),
+        url('https://aewmxslhouuihfqdtzzb.supabase.co/storage/v1/object/public/Wallpaper/IMG_0977.png');
+      background-size: cover;
+      background-position: center center;
+      background-repeat: no-repeat;
+      animation: wallpaperBreathe 22s ease-in-out infinite;
+      transition: filter 0.8s ease, opacity 0.8s ease;
+      will-change: transform, filter;
+    }
+
+    body.twilight-mode .wallpaper-layer {
+      filter: brightness(0.62) saturate(1.18) hue-rotate(8deg) contrast(1.06);
+    }
+
+    /* Interactive Cursor Sunlight Shimmer */
+    .cursor-aura {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      background: radial-gradient(
+        520px circle at var(--mouse-x, 50%) var(--mouse-y, 35%),
+        rgba(255, 246, 214, 0.16),
+        rgba(255, 224, 150, 0.05) 42%,
+        transparent 72%
+      );
+      transition: opacity 0.4s ease;
+    }
+
+    /* Golden Floating Motes Canvas */
+    #celestialParticles {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    /* Top Browser Chrome */
+    .browser-chrome {
+      position: relative;
+      z-index: 40;
+      background: var(--chrome-bg);
+      backdrop-filter: blur(18px) saturate(135%);
+      -webkit-backdrop-filter: blur(18px) saturate(135%);
+      border-bottom: 1px solid var(--chrome-border);
+      box-shadow: 0 6px 28px rgba(15, 38, 82, 0.12);
+      transition: background 0.5s ease, border-color 0.5s ease;
+    }
+
+    /* Tab Strip */
+    .tab-strip {
+      display: flex;
+      align-items: flex-end;
+      padding: 8px 14px 0 14px;
+      gap: 6px;
+      height: 44px;
+      background: linear-gradient(180deg, rgba(64, 134, 218, 0.52) 0%, rgba(112, 168, 232, 0.44) 100%);
+      backdrop-filter: blur(18px) saturate(135%);
+      -webkit-backdrop-filter: blur(18px) saturate(135%);
+    }
+    body.twilight-mode .tab-strip {
+      background: linear-gradient(180deg, rgba(16, 26, 54, 0.72) 0%, rgba(26, 42, 82, 0.62) 100%);
+    }
+
+    .traffic-lights {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 0 10px 11px 4px;
+    }
+
+    .traffic-btn {
+      width: 12px;
+      height: 12px;
+      border-radius: 9999px;
+      border: 0.5px solid rgba(0, 0, 0, 0.18);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 9px;
+      font-weight: 700;
+      color: transparent;
+      line-height: 1;
+      transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), filter 0.15s ease, color 0.15s ease;
+    }
+    .traffic-lights:hover .traffic-btn { color: rgba(30, 20, 10, 0.72); }
+    .traffic-btn:hover { transform: scale(1.16); filter: brightness(1.08); }
+    .traffic-close { background: #ff5f57; }
+    .traffic-min { background: #febc2e; }
+    .traffic-max { background: #28c840; }
+
+    .tabs-container {
+      display: flex;
+      align-items: flex-end;
+      gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      max-width: calc(100% - 115px);
+    }
+    .tabs-container::-webkit-scrollbar { display: none; }
+
+    @keyframes tabPopIn {
+      from { opacity: 0; transform: translateY(8px) scale(0.95); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .browser-tab {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      height: 35px;
+      min-width: 165px;
+      max-width: 230px;
+      padding: 0 12px;
+      border-radius: 12px 12px 0 0;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      background: rgba(255, 255, 255, 0.22);
+      border: 1px solid transparent;
+      border-bottom: none;
+      cursor: pointer;
+      transition: all 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+      position: relative;
+      animation: tabPopIn 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .browser-tab:hover {
+      background: rgba(255, 255, 255, 0.38);
+    }
+
+    .browser-tab.active {
+      background: var(--tab-active-bg);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      color: var(--text-primary);
+      border-color: rgba(255, 255, 255, 0.65);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75), 0 -2px 12px rgba(255, 255, 255, 0.22);
+    }
+
+    /* Smooth bottom-flare curves on active tab */
+    .browser-tab.active::before,
+    .browser-tab.active::after {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      width: 10px;
+      height: 10px;
+      pointer-events: none;
+    }
+    .browser-tab.active::before {
+      left: -10px;
+      background: radial-gradient(circle at 0 0, transparent 10px, var(--tab-active-bg) 10.5px);
+    }
+    .browser-tab.active::after {
+      right: -10px;
+      background: radial-gradient(circle at 100% 0, transparent 10px, var(--tab-active-bg) 10.5px);
+    }
+
+    .tab-title {
+      flex: 1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .tab-close {
+      width: 17px;
+      height: 17px;
+      border-radius: 9999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      line-height: 1;
+      opacity: 0.65;
+      transition: background 0.15s, opacity 0.15s, transform 0.15s;
+    }
+    .tab-close:hover {
+      background: rgba(0, 0, 0, 0.12);
+      opacity: 1;
+      transform: scale(1.1);
+    }
+
+    .new-tab-btn {
+      width: 28px;
+      height: 28px;
+      margin-bottom: 4px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #ffffff;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .new-tab-btn:hover {
+      background: rgba(255, 255, 255, 0.26);
+      transform: scale(1.1) rotate(90deg);
+    }
+
+    /* Navigation Toolbar */
+    .nav-toolbar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 7px 16px;
+      background: rgba(195, 222, 250, 0.46);
+      backdrop-filter: blur(20px) saturate(130%);
+      -webkit-backdrop-filter: blur(20px) saturate(130%);
+      border-top: 1px solid rgba(255, 255, 255, 0.38);
+    }
+    body.twilight-mode .nav-toolbar {
+      background: rgba(24, 38, 74, 0.56);
+      border-top-color: rgba(145, 180, 255, 0.25);
+    }
+
+    .nav-icon-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 9999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-primary);
+      cursor: pointer;
+      transition: background 0.2s, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .nav-icon-btn:hover {
+      background: rgba(255, 255, 255, 0.45);
+      transform: translateY(-1px);
+    }
+    .nav-icon-btn:active {
+      transform: scale(0.92);
+    }
+
+    #settingsBtn:hover svg {
+      transform: rotate(65deg);
+    }
+    #settingsBtn svg {
+      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .omnibox {
+      flex: 1;
+      height: 34px;
+      border-radius: 9999px;
+      background: rgba(235, 245, 255, 0.56);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.65);
+      box-shadow: inset 0 1px 3px rgba(24, 52, 102, 0.06);
+      display: flex;
+      align-items: center;
+      padding: 0 14px;
+      gap: 10px;
+      transition: all 0.25s ease;
+    }
+    body.twilight-mode .omnibox {
+      background: rgba(20, 33, 66, 0.62);
+      border-color: rgba(145, 180, 255, 0.3);
+    }
+    .omnibox:focus-within {
+      background: rgba(255, 255, 255, 0.84);
+      box-shadow: 0 0 0 2px rgba(255, 215, 128, 0.75), 0 4px 16px rgba(30, 64, 130, 0.14);
+    }
+    body.twilight-mode .omnibox:focus-within {
+      background: rgba(28, 45, 86, 0.86);
+    }
+
+    .omnibox input {
+      width: 100%;
+      background: transparent;
+      border: none;
+      outline: none;
+      font-size: 13px;
+      color: var(--text-primary);
+      user-select: text;
+    }
+    .omnibox input::placeholder {
+      color: var(--text-secondary);
+      opacity: 0.88;
+    }
+
+    /* Bookmarks Bar */
+    .bookmarks-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 18px 6px 18px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-primary);
+      background: rgba(210, 230, 252, 0.42);
+      backdrop-filter: blur(20px) saturate(130%);
+      -webkit-backdrop-filter: blur(20px) saturate(130%);
+      border-top: 1px solid rgba(255, 255, 255, 0.38);
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    body.twilight-mode .bookmarks-bar {
+      background: rgba(20, 33, 66, 0.52);
+      border-top-color: rgba(145, 180, 255, 0.22);
+    }
+    .bookmarks-bar::-webkit-scrollbar { display: none; }
+
+    .bookmark-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 9px;
+      border-radius: 8px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.2s, transform 0.18s ease;
+    }
+    .bookmark-item:hover {
+      background: rgba(255, 255, 255, 0.42);
+      transform: translateY(-1px);
+    }
+    .bookmark-divider {
+      width: 1px;
+      height: 13px;
+      background: rgba(28, 52, 94, 0.25);
+      margin: 0 2px;
+    }
+    body.twilight-mode .bookmark-divider {
+      background: rgba(180, 205, 255, 0.25);
+    }
+
+    /* Viewport Canvas */
+    .browser-viewport {
+      flex: 1;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Subtle Animated Sunbeams Overlay */
+    @keyframes beamSway {
+      0%, 100% { transform: translateX(-50%) rotate(-1.5deg) scale(1); opacity: 0.72; }
+      50% { transform: translateX(-48.5%) rotate(1.5deg) scale(1.04); opacity: 0.95; }
+    }
+
+    .sunbeams {
+      position: absolute;
+      top: -18%;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 140vw;
+      height: 110vh;
+      background: conic-gradient(
+        from 162deg at 50% 0%,
+        transparent 0deg,
+        rgba(255, 252, 236, 0.18) 8deg,
+        transparent 16deg,
+        rgba(255, 246, 218, 0.15) 24deg,
+        transparent 32deg,
+        rgba(255, 252, 240, 0.22) 40deg,
+        transparent 48deg
+      );
+      pointer-events: none;
+      filter: blur(10px);
+      z-index: 1;
+      animation: beamSway 14s ease-in-out infinite;
+    }
+
+    /* Entrance Animations */
+    @keyframes riseFadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(18px) scale(0.97);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .hero-entrance {
+      animation: riseFadeIn 0.85s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    /* Floating Golden Halo 3D Ring */
+    @keyframes floatHalo {
+      0%, 100% { transform: translateY(0px) rotateX(66deg) rotateZ(-1deg); }
+      50% { transform: translateY(-8px) rotateX(62deg) rotateZ(1deg); }
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { opacity: 0.82; transform: scale(0.98); }
+      50% { opacity: 1; transform: scale(1.07); }
+    }
+
+    .halo-wrapper {
+      position: relative;
+      width: 182px;
+      height: 56px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 4px;
+      perspective: 650px;
+    }
+
+    .halo-aura {
+      position: absolute;
+      inset: -18px;
+      border-radius: 9999px;
+      background: radial-gradient(ellipse at center, rgba(255, 236, 158, 0.78) 0%, rgba(255, 204, 88, 0.28) 55%, transparent 76%);
+      filter: blur(10px);
+      animation: pulseGlow 4.2s ease-in-out infinite;
+    }
+
+    .halo-ring-svg {
+      width: 100%;
+      height: 100%;
+      filter: drop-shadow(0 0 14px rgba(255, 226, 122, 0.96)) drop-shadow(0 2px 5px rgba(196, 134, 24, 0.58));
+      animation: floatHalo 4.8s ease-in-out infinite;
+    }
+
+    /* HALO Metallic Serif Title + Animated Light Sweep */
+    @keyframes goldSweep {
+      0%, 15% { background-position: 0% 50%; }
+      50%, 65% { background-position: 100% 50%; }
+      85%, 100% { background-position: 0% 50%; }
+    }
+
+    .halo-title {
+      font-family: 'Cinzel', 'Cormorant Garamond', 'Playfair Display', Georgia, serif;
+      font-size: clamp(3.4rem, 6.4vw, 5.25rem);
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      line-height: 1;
+      margin: 0;
+      padding-left: 0.14em;
+      background: linear-gradient(
+        180deg,
+        #ffffff 0%,
+        #fbf6ea 26%,
+        #f4e5c3 48%,
+        #e8c882 68%,
+        #b99352 86%,
+        #9c793e 100%
+      );
+      background-size: 100% 100%;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 3px 10px rgba(32, 48, 78, 0.28)) drop-shadow(0 -1px 0 rgba(255, 255, 255, 0.92));
+      position: relative;
+    }
+
+    .halo-title::after {
+      content: 'HALO';
+      position: absolute;
+      inset: 0;
+      padding-left: 0.14em;
+      background: linear-gradient(
+        110deg,
+        transparent 25%,
+        rgba(255, 255, 255, 0.72) 48%,
+        transparent 72%
+      );
+      background-size: 240% 100%;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      animation: goldSweep 7.5s ease-in-out infinite;
+      pointer-events: none;
+    }
+
+    /* Four-point Star Sparkles */
+    @keyframes twinkle {
+      0%, 100% { transform: scale(0.76) rotate(0deg); opacity: 0.68; }
+      50% { transform: scale(1.22) rotate(14deg); opacity: 1; }
+    }
+
+    .sparkle-star {
+      position: absolute;
+      pointer-events: none;
+      filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.95));
+      animation: twinkle 3.4s ease-in-out infinite;
+    }
+
+    /* Subtitle with Gold Lines */
+    .subtitle-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      margin-top: 6px;
+      margin-bottom: 24px;
+    }
+
+    .gold-line {
+      width: clamp(40px, 6.5vw, 82px);
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(164, 134, 78, 0.75), rgba(29, 44, 66, 0.45), transparent);
+    }
+    body.twilight-mode .gold-line {
+      background: linear-gradient(90deg, transparent, rgba(232, 200, 130, 0.85), transparent);
+    }
+
+    .halo-subtitle {
+      font-size: clamp(0.68rem, 1.05vw, 0.84rem);
+      font-weight: 500;
+      letter-spacing: 0.26em;
+      padding: 3px 12px 3px calc(12px + 0.26em);
+      border-radius: 9999px;
+      color: #1d2c42;
+      background: radial-gradient(ellipse at center, rgba(255, 255, 255, 0.42) 0%, rgba(255, 255, 255, 0) 76%);
+      text-shadow: 0 1px 10px rgba(255, 255, 255, 0.92);
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+    body.twilight-mode .halo-subtitle {
+      color: #f5e6c4;
+      background: none;
+      text-shadow: 0 1px 10px rgba(0, 0, 0, 0.65);
+    }
+
+    /* Center Search Bar */
+    .hero-search-form {
+      width: min(630px, 90vw);
+      height: 54px;
+      border-radius: 9999px;
+      background: var(--search-bg);
+      backdrop-filter: blur(22px) saturate(140%);
+      -webkit-backdrop-filter: blur(22px) saturate(140%);
+      border: 1.5px solid rgba(255, 255, 255, 0.88);
+      box-shadow:
+        0 10px 30px rgba(25, 55, 115, 0.14),
+        0 0 24px rgba(255, 232, 175, 0.48),
+        inset 0 1px 2px rgba(255, 255, 255, 0.92);
+      display: flex;
+      align-items: center;
+      padding: 0 8px 0 20px;
+      gap: 12px;
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease;
+      margin-bottom: 30px;
+    }
+
+    .hero-search-form:focus-within {
+      transform: translateY(-3px) scale(1.008);
+      background: rgba(255, 255, 255, 0.84);
+      box-shadow:
+        0 16px 38px rgba(25, 55, 115, 0.2),
+        0 0 36px rgba(255, 224, 145, 0.78),
+        inset 0 1px 2px rgba(255, 255, 255, 1);
+    }
+
+    .hero-search-input {
+      flex: 1;
+      border: none;
+      outline: none;
+      background: transparent;
+      font-size: 15px;
+      font-weight: 400;
+      color: var(--text-primary);
+      user-select: text;
+    }
+    .hero-search-input::placeholder {
+      color: #334155;
+      opacity: 0.9;
+    }
+    body.twilight-mode .hero-search-input::placeholder {
+      color: #b4c6e7;
+    }
+
+    @keyframes pulseGoldBtn {
+      0%, 100% { box-shadow: 0 3px 10px rgba(185, 147, 82, 0.42), 0 0 0 0 rgba(234, 198, 122, 0.45); }
+      50% { box-shadow: 0 4px 14px rgba(185, 147, 82, 0.56), 0 0 0 6px rgba(234, 198, 122, 0); }
+    }
+
+    .hero-search-submit {
+      width: 38px;
+      height: 38px;
+      border-radius: 9999px;
+      border: none;
+      background: linear-gradient(135deg, #eac67a 0%, #cca04b 100%);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), filter 0.2s ease;
+      flex-shrink: 0;
+      animation: pulseGoldBtn 3.2s infinite;
+    }
+    .hero-search-submit:hover {
+      transform: scale(1.08);
+      filter: brightness(1.08);
+    }
+    .hero-search-submit:hover svg {
+      transform: translateX(2px);
+    }
+    .hero-search-submit svg {
+      transition: transform 0.2s ease;
+    }
+    .hero-search-submit:active {
+      transform: scale(0.94);
+    }
+
+    /* Quick Access Cards Grid */
+    .shortcuts-grid {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 16px;
+      width: min(760px, 92vw);
+    }
+
+    @media (max-width: 720px) {
+      .shortcuts-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px;
+      }
+    }
+
+    @keyframes cardEntrance {
+      from {
+        opacity: 0;
+        transform: translateY(22px) scale(0.94);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .shortcut-card {
+      position: relative;
+      overflow: hidden;
+      aspect-ratio: 1 / 0.96;
+      border-radius: 24px;
+      background: var(--glass-card-bg);
+      backdrop-filter: blur(18px) saturate(130%);
+      -webkit-backdrop-filter: blur(18px) saturate(130%);
+      border: 1px solid var(--glass-card-border);
+      box-shadow:
+        0 10px 26px rgba(24, 52, 108, 0.12),
+        inset 0 1.5px 4px rgba(255, 255, 255, 0.85),
+        inset 0 -2px 6px rgba(185, 212, 255, 0.28);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 12px 8px;
+      cursor: pointer;
+      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s ease, border-color 0.3s ease;
+      text-decoration: none;
+      animation: cardEntrance 0.7s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    }
+
+    .shortcut-card:nth-child(1) { animation-delay: 0.08s; }
+    .shortcut-card:nth-child(2) { animation-delay: 0.14s; }
+    .shortcut-card:nth-child(3) { animation-delay: 0.20s; }
+    .shortcut-card:nth-child(4) { animation-delay: 0.26s; }
+    .shortcut-card:nth-child(5) { animation-delay: 0.32s; }
+    .shortcut-card:nth-child(6) { animation-delay: 0.38s; }
+
+    /* Specular glass sweep across tile on hover */
+    .shortcut-card::after {
+      content: '';
+      position: absolute;
+      top: -50%;
+      left: -80%;
+      width: 60%;
+      height: 200%;
+      background: linear-gradient(
+        90deg,
+        transparent,
+        rgba(255, 255, 255, 0.52),
+        transparent
+      );
+      transform: rotate(24deg);
+      transition: left 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+      pointer-events: none;
+    }
+
+    .shortcut-card:hover::after {
+      left: 140%;
+    }
+
+    .shortcut-card:hover {
+      transform: translateY(-7px) scale(1.035);
+      border-color: #ffffff;
+      box-shadow:
+        0 18px 34px rgba(24, 52, 108, 0.22),
+        0 0 24px rgba(255, 232, 168, 0.62),
+        inset 0 2px 8px rgba(255, 255, 255, 0.96);
+    }
+
+    .shortcut-card:hover svg {
+      transform: scale(1.08);
+    }
+
+    .shortcut-card svg {
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .shortcut-card:active {
+      transform: translateY(-2px) scale(0.98);
+    }
+
+    .shortcut-label {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-primary);
+      letter-spacing: -0.01em;
+    }
+
+    /* Bottom Floating Pills */
+    .bottom-bar {
+      position: absolute;
+      bottom: 16px;
+      left: 18px;
+      right: 18px;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      pointer-events: none;
+    }
+
+    .status-pill {
+      pointer-events: auto;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 15px;
+      border-radius: 9999px;
+      background: rgba(235, 245, 255, 0.72);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.82);
+      box-shadow: 0 6px 20px rgba(20, 46, 98, 0.14);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-primary);
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), background 0.3s ease, box-shadow 0.25s ease;
+    }
+    body.twilight-mode .status-pill {
+      background: rgba(24, 38, 74, 0.78);
+      border-color: rgba(155, 190, 255, 0.32);
+    }
+    .status-pill:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 24px rgba(20, 46, 98, 0.2);
+    }
+
+    body.twilight-mode {
+      --sky-top: #0b1636;
+      --sky-mid: #1a336b;
+      --sky-low: #3a568f;
+      --horizon-gold: #c99a5b;
+      --chrome-bg: rgba(18, 29, 58, 0.76);
+      --chrome-border: rgba(145, 180, 255, 0.25);
+      --tab-active-bg: rgba(34, 52, 96, 0.9);
+      --text-primary: #eef4ff;
+      --text-secondary: #b6c8eb;
+      --glass-card-bg: linear-gradient(145deg, rgba(35, 53, 94, 0.72) 0%, rgba(20, 32, 64, 0.52) 100%);
+      --glass-card-border: rgba(165, 198, 255, 0.35);
+      --search-bg: rgba(25, 39, 74, 0.86);
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+    }
+
+    body {
+      margin: 0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: #101827;
+      color: var(--text-primary);
+      overflow-x: hidden;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Browser Window Container */
+    .browser-window {
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-mid) 45%, var(--sky-low) 74%, var(--horizon-gold) 88%, #85a9e0 100%);
+      transition: background 0.7s ease;
+    }
+
+    /* Top Browser Chrome */
+    .browser-chrome {
+      position: relative;
+      z-index: 40;
+      background: var(--chrome-bg);
+      backdrop-filter: blur(22px) saturate(140%);
+      -webkit-backdrop-filter: blur(22px) saturate(140%);
+      border-bottom: 1px solid var(--chrome-border);
+      box-shadow: 0 4px 24px rgba(15, 38, 82, 0.14);
+      transition: background 0.5s ease, border-color 0.5s ease;
+    }
+
+    /* Tab Strip */
+    .tab-strip {
+      display: flex;
+      align-items: flex-end;
+      padding: 8px 14px 0 14px;
+      gap: 6px;
+      height: 44px;
+    }
+
+    .traffic-lights {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 0 10px 11px 4px;
+    }
+
+    .traffic-btn {
+      width: 12px;
+      height: 12px;
+      border-radius: 9999px;
+      border: 0.5px solid rgba(0, 0, 0, 0.18);
+      cursor: pointer;
+      transition: transform 0.15s ease, filter 0.15s ease;
+    }
+    .traffic-btn:hover { transform: scale(1.12); filter: brightness(1.08); }
+    .traffic-close { background: #ff5f57; }
+    .traffic-min { background: #febc2e; }
+    .traffic-max { background: #28c840; }
+
+    .tabs-container {
+      display: flex;
+      align-items: flex-end;
+      gap: 4px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      max-width: calc(100% - 115px);
+    }
+    .tabs-container::-webkit-scrollbar { display: none; }
+
+    .browser-tab {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      height: 35px;
+      min-width: 150px;
+      max-width: 220px;
+      padding: 0 12px;
+      border-radius: 12px 12px 0 0;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      background: rgba(255, 255, 255, 0.22);
+      border: 1px solid transparent;
+      border-bottom: none;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      position: relative;
+    }
+
+    .browser-tab:hover {
+      background: rgba(255, 255, 255, 0.42);
+    }
+
+    .browser-tab.active {
+      background: var(--tab-active-bg);
+      color: var(--text-primary);
+      border-color: rgba(255, 255, 255, 0.65);
+      box-shadow: 0 -2px 10px rgba(255, 255, 255, 0.25);
+    }
+
+    .tab-title {
+      flex: 1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .tab-close {
+      width: 16px;
+      height: 16px;
+      border-radius: 9999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      line-height: 1;
+      opacity: 0.65;
+      transition: background 0.15s, opacity 0.15s;
+    }
+    .tab-close:hover {
+      background: rgba(0, 0, 0, 0.1);
+      opacity: 1;
+    }
+
+    .new-tab-btn {
+      width: 28px;
+      height: 28px;
+      margin-bottom: 4px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #ffffff;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.15s;
+    }
+    .new-tab-btn:hover {
+      background: rgba(255, 255, 255, 0.24);
+      transform: scale(1.06);
+    }
+
+    /* Navigation Toolbar */
+    .nav-toolbar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 7px 16px;
+      background: rgba(255, 255, 255, 0.22);
+      border-top: 1px solid rgba(255, 255, 255, 0.35);
+    }
+
+    .nav-icon-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 9999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-primary);
+      cursor: pointer;
+      transition: background 0.2s, transform 0.15s;
+    }
+    .nav-icon-btn:hover {
+      background: rgba(255, 255, 255, 0.42);
+    }
+    .nav-icon-btn:active {
+      transform: scale(0.94);
+    }
+
+    .omnibox {
+      flex: 1;
+      height: 34px;
+      border-radius: 9999px;
+      background: rgba(235, 244, 255, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.72);
+      box-shadow: inset 0 1px 3px rgba(24, 52, 102, 0.08);
+      display: flex;
+      align-items: center;
+      padding: 0 14px;
+      gap: 10px;
+      transition: all 0.25s ease;
+    }
+    body.twilight-mode .omnibox {
+      background: rgba(20, 33, 66, 0.78);
+      border-color: rgba(145, 180, 255, 0.3);
+    }
+    .omnibox:focus-within {
+      background: rgba(255, 255, 255, 0.96);
+      box-shadow: 0 0 0 2px rgba(255, 215, 128, 0.75), 0 4px 14px rgba(30, 64, 130, 0.12);
+    }
+    body.twilight-mode .omnibox:focus-within {
+      background: rgba(28, 45, 86, 0.96);
+    }
+
+    .omnibox input {
+      width: 100%;
+      background: transparent;
+      border: none;
+      outline: none;
+      font-size: 13px;
+      color: var(--text-primary);
+      user-select: text;
+    }
+    .omnibox input::placeholder {
+      color: var(--text-secondary);
+      opacity: 0.85;
+    }
+
+    /* Bookmarks Bar */
+    .bookmarks-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 18px 6px 18px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-primary);
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .bookmarks-bar::-webkit-scrollbar { display: none; }
+
+    .bookmark-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 9px;
+      border-radius: 8px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.2s, transform 0.15s;
+    }
+    .bookmark-item:hover {
+      background: rgba(255, 255, 255, 0.38);
+    }
+    .bookmark-divider {
+      width: 1px;
+      height: 13px;
+      background: rgba(28, 52, 94, 0.25);
+      margin: 0 2px;
+    }
+    body.twilight-mode .bookmark-divider {
+      background: rgba(180, 205, 255, 0.25);
+    }
+
+    /* Viewport Canvas */
+    .browser-viewport {
+      flex: 1;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Sunbeams & Sky Glow */
+    .sunbeams {
+      position: absolute;
+      top: -15%;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 140vw;
+      height: 110vh;
+      background: conic-gradient(
+        from 160deg at 50% 0%,
+        transparent 0deg,
+        rgba(255, 250, 232, 0.24) 8deg,
+        transparent 16deg,
+        rgba(255, 245, 214, 0.2) 24deg,
+        transparent 32deg,
+        rgba(255, 252, 240, 0.28) 40deg,
+        transparent 48deg
+      );
+      pointer-events: none;
+      filter: blur(8px);
+      z-index: 1;
+    }
+
+    .horizon-reflection {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 34%;
+      background: linear-gradient(
+        180deg,
+        rgba(255, 236, 189, 0.45) 0%,
+        rgba(176, 206, 245, 0.65) 45%,
+        rgba(138, 173, 228, 0.85) 100%
+      );
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    .sun-shimmer {
+      position: absolute;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 34%;
+      height: 34%;
+      background: radial-gradient(ellipse at 50% 15%, rgba(255, 248, 220, 0.82) 0%, rgba(255, 224, 155, 0.35) 45%, transparent 75%);
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    /* Celestial Architecture & Clouds Layer */
+    .scenery-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 4;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    /* Floating Golden Halo 3D Ring */
+    @keyframes floatHalo {
+      0%, 100% { transform: translateY(0px) rotateX(68deg); }
+      50% { transform: translateY(-7px) rotateX(65deg); }
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { opacity: 0.85; transform: scale(1); }
+      50% { opacity: 1; transform: scale(1.04); }
+    }
+
+    .halo-wrapper {
+      position: relative;
+      width: 175px;
+      height: 54px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 4px;
+      perspective: 600px;
+    }
+
+    .halo-aura {
+      position: absolute;
+      inset: -14px;
+      border-radius: 9999px;
+      background: radial-gradient(ellipse at center, rgba(255, 232, 145, 0.72) 0%, rgba(255, 201, 82, 0.25) 55%, transparent 75%);
+      filter: blur(8px);
+      animation: pulseGlow 4s ease-in-out infinite;
+    }
+
+    .halo-ring-svg {
+      width: 100%;
+      height: 100%;
+      filter: drop-shadow(0 0 12px rgba(255, 223, 118, 0.95)) drop-shadow(0 2px 4px rgba(196, 134, 24, 0.55));
+      animation: floatHalo 4.5s ease-in-out infinite;
+    }
+
+    /* HALO Metallic Serif Title */
+    .halo-title {
+      font-family: 'Cinzel', Georgia, serif;
+      font-size: clamp(3.3rem, 6.2vw, 5.1rem);
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      line-height: 1;
+      margin: 0;
+      padding-left: 0.14em;
+      background: linear-gradient(
+        180deg,
+        #fffdf5 0%,
+        #f5dfa4 28%,
+        #d8b263 50%,
+        #ffffff 53%,
+        #e8cf96 76%,
+        #b68a3a 100%
+      );
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 4px 12px rgba(42, 74, 135, 0.35)) drop-shadow(0 1px 1px rgba(255, 255, 255, 0.7));
+      position: relative;
+    }
+
+    /* Four-point Star Sparkles */
+    @keyframes twinkle {
+      0%, 100% { transform: scale(0.82) rotate(0deg); opacity: 0.75; }
+      50% { transform: scale(1.18) rotate(12deg); opacity: 1; }
+    }
+
+    .sparkle-star {
+      position: absolute;
+      pointer-events: none;
+      animation: twinkle 3.2s ease-in-out infinite;
+    }
+
+    /* Subtitle with Gold Lines */
+    .subtitle-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      margin-top: 6px;
+      margin-bottom: 24px;
+    }
+
+    .gold-line {
+      width: clamp(36px, 6vw, 76px);
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(212, 168, 83, 0.9), transparent);
+    }
+
+    .halo-subtitle {
+      font-size: clamp(0.68rem, 1.05vw, 0.84rem);
+      font-weight: 500;
+      letter-spacing: 0.32em;
+      padding-left: 0.32em;
+      color: #3c3428;
+      text-shadow: 0 1px 8px rgba(255, 255, 255, 0.85);
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+    body.twilight-mode .halo-subtitle {
+      color: #f5e6c4;
+      text-shadow: 0 1px 10px rgba(0, 0, 0, 0.65);
+    }
+
+    /* Center Search Bar */
+    .hero-search-form {
+      width: min(630px, 90vw);
+      height: 54px;
+      border-radius: 9999px;
+      background: var(--search-bg);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1.5px solid rgba(255, 244, 214, 0.92);
+      box-shadow:
+        0 10px 30px rgba(25, 55, 115, 0.16),
+        0 0 24px rgba(255, 224, 145, 0.55),
+        inset 0 1px 2px rgba(255, 255, 255, 0.9);
+      display: flex;
+      align-items: center;
+      padding: 0 8px 0 20px;
+      gap: 12px;
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+      margin-bottom: 30px;
+    }
+
+    .hero-search-form:focus-within {
+      transform: translateY(-2px);
+      box-shadow:
+        0 14px 36px rgba(25, 55, 115, 0.22),
+        0 0 32px rgba(255, 218, 120, 0.82),
+        inset 0 1px 2px rgba(255, 255, 255, 1);
+    }
+
+    .hero-search-input {
+      flex: 1;
+      border: none;
+      outline: none;
+      background: transparent;
+      font-size: 15px;
+      font-weight: 400;
+      color: var(--text-primary);
+      user-select: text;
+    }
+    .hero-search-input::placeholder {
+      color: #6b768a;
+    }
+    body.twilight-mode .hero-search-input::placeholder {
+      color: #9cb0d6;
+    }
+
+    .hero-search-submit {
+      width: 38px;
+      height: 38px;
+      border-radius: 9999px;
+      border: none;
+      background: linear-gradient(135deg, #f3ce73 0%, #d49d3b 100%);
+      box-shadow: 0 3px 10px rgba(196, 142, 43, 0.45), inset 0 1px 1px rgba(255, 255, 255, 0.75);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.2s ease, filter 0.2s ease;
+      flex-shrink: 0;
+    }
+    .hero-search-submit:hover {
+      transform: scale(1.07);
+      filter: brightness(1.07);
+    }
+    .hero-search-submit:active {
+      transform: scale(0.95);
+    }
+
+    /* Quick Access Cards Grid */
+    .shortcuts-grid {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 16px;
+      width: min(760px, 92vw);
+    }
+
+    @media (max-width: 720px) {
+      .shortcuts-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px;
+      }
+    }
+
+    .shortcut-card {
+      aspect-ratio: 1 / 0.96;
+      border-radius: 22px;
+      background: var(--glass-card-bg);
+      backdrop-filter: blur(18px) saturate(145%);
+      -webkit-backdrop-filter: blur(18px) saturate(145%);
+      border: 1.5px solid var(--glass-card-border);
+      box-shadow:
+        0 10px 25px rgba(24, 52, 108, 0.14),
+        inset 0 2px 6px rgba(255, 255, 255, 0.82),
+        inset 0 -2px 6px rgba(164, 198, 255, 0.35);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 12px 8px;
+      cursor: pointer;
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease, border-color 0.25s ease;
+      text-decoration: none;
+    }
+
+    .shortcut-card:hover {
+      transform: translateY(-6px) scale(1.03);
+      border-color: #ffffff;
+      box-shadow:
+        0 16px 32px rgba(24, 52, 108, 0.22),
+        0 0 20px rgba(255, 232, 168, 0.55),
+        inset 0 2px 8px rgba(255, 255, 255, 0.95);
+    }
+
+    .shortcut-card:active {
+      transform: translateY(-2px) scale(0.99);
+    }
+
+    .shortcut-label {
+      font-size: 13px;
+      font-weight: 500;
+      color: #1e293b;
+      letter-spacing: -0.01em;
+    }
+    body.twilight-mode .shortcut-label {
+      color: #eef4ff;
+    }
+
+    /* Bottom Floating Pills */
+    .bottom-bar {
+      position: absolute;
+      bottom: 16px;
+      left: 18px;
+      right: 18px;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      pointer-events: none;
+    }
+
+    .status-pill {
+      pointer-events: auto;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 15px;
+      border-radius: 9999px;
+      background: rgba(238, 245, 255, 0.55);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.68);
+      box-shadow: 0 6px 20px rgba(20, 46, 98, 0.12);
+      font-size: 12px;
+      font-weight: 500;
+      color: #1e293b;
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), background 0.3s ease, box-shadow 0.25s ease;
+    }
+    body.twilight-mode .status-pill {
+      background: rgba(24, 38, 74, 0.64);
+      border-color: rgba(155, 190, 255, 0.32);
+      color: #eef4ff;
+    }
+    .status-pill:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 24px rgba(20, 46, 98, 0.18);
+    }
+
+    /* Proxied In-Browser Page View */
+    .web-view-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 25;
+      background: #0f172a;
+      display: none;
+      flex-direction: column;
+      animation: fadeIn 0.25s ease;
+    }
+    body.twilight-mode .web-view-overlay {
+      background: #0b1224;
+    }
+    .web-view-overlay.active {
+      display: flex;
+    }
+
+    .web-view-header {
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 16px;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid rgba(255, 218, 128, 0.45);
+      box-shadow: 0 4px 18px rgba(15, 38, 82, 0.08);
+      z-index: 2;
+    }
+    body.twilight-mode .web-view-header {
+      background: rgba(18, 29, 58, 0.94);
+      border-bottom-color: rgba(145, 180, 255, 0.28);
+    }
+
+    .web-view-header .badge-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 9999px;
+      background: #fbbf24;
+      box-shadow: 0 0 10px #fbbf24;
+      flex-shrink: 0;
+    }
+
+    .web-view-header .header-meta {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .web-view-header .header-title {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .web-view-header .header-url {
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      opacity: 0.85;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .web-view-header .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .web-view-header .header-btn {
+      padding: 6px 12px;
+      border-radius: 9999px;
+      font-size: 12px;
+      font-weight: 500;
+      border: none;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.15s;
+      white-space: nowrap;
+    }
+    .web-view-header .header-btn:hover {
+      transform: translateY(-1px);
+    }
+    .web-view-header .btn-home {
+      background: rgba(251, 191, 36, 0.2);
+      color: #92400e;
+    }
+    body.twilight-mode .web-view-header .btn-home {
+      background: rgba(251, 191, 36, 0.18);
+      color: #fde68a;
+    }
+    .web-view-header .btn-external {
+      background: linear-gradient(135deg, #eac67a 0%, #cca04b 100%);
+      color: #fff;
+    }
+
+    #proxyFrame {
+      flex: 1;
+      width: 100%;
+      border: none;
+      background: #fff;
+    }
+    body.twilight-mode #proxyFrame {
+      background: #0f172a;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Floating Toast Notification */
+    .halo-toast {
+      position: fixed;
+      top: 108px;
+      right: 20px;
+      z-index: 60;
+      padding: 10px 16px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 218, 128, 0.8);
+      box-shadow: 0 10px 28px rgba(18, 42, 92, 0.18);
+      font-size: 12.5px;
+      font-weight: 500;
+      color: #1a2436;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      opacity: 0;
+      transform: translateY(-10px);
+      pointer-events: none;
+      transition: all 0.3s ease;
+    }
+    .halo-toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <div class="browser-window" id="browserWindow">
+    <!-- Fullscreen Wallpaper Background -->
+    <div class="wallpaper-layer" id="wallpaperLayer"></div>
+    <!-- Cursor Light Aura & Floating Particles -->
+    <div class="cursor-aura" id="cursorAura"></div>
+    <canvas id="celestialParticles"></canvas>
+
+    <!-- Top Browser Chrome -->
+    <header class="browser-chrome">
+      <!-- Tab Strip -->
+      <div class="tab-strip">
+        <div class="traffic-lights">
+          <button class="traffic-btn traffic-close" title="Close" onclick="showToast('Halo Browser window minimized to cloud')">&times;</button>
+          <button class="traffic-btn traffic-min" title="Minimize" onclick="showToast('Calm mode active')">&minus;</button>
+          <button class="traffic-btn traffic-max" title="Fullscreen" onclick="toggleFullscreen()">+</button>
+        </div>
+
+        <div class="tabs-container" id="tabsContainer"></div>
+
+        <button class="new-tab-btn" id="newTabBtn" title="New Tab" onclick="createNewTab()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Navigation Toolbar -->
+      <div class="nav-toolbar">
+        <button class="nav-icon-btn" title="Back" onclick="navigateBack()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="19" y1="12" x2="5" y2="12"></line>
+            <polyline points="12 19 5 12 12 5"></polyline>
+          </svg>
+        </button>
+        <button class="nav-icon-btn opacity-50" title="Forward" onclick="showToast('No forward history')">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+            <polyline points="12 5 19 12 12 19"></polyline>
+          </svg>
+        </button>
+        <button class="nav-icon-btn" title="Reload" onclick="reloadCurrentTab()">
+          <svg id="reloadIcon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" class="transition-transform duration-500">
+            <path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"></path>
+            <polyline points="21 3 21 8 16 8"></polyline>
+          </svg>
+        </button>
+
+        <!-- Address Omnibox -->
+        <form class="omnibox" onsubmit="handleOmniboxSubmit(event)">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="opacity-70 flex-shrink-0">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input type="text" id="omniboxInput" placeholder="Search or enter a website" autocomplete="off" />
+        </form>
+
+        <!-- Right Controls: Shield, Settings, Theme Moon -->
+        <button class="nav-icon-btn" title="Halo Shield: Active" onclick="showToast('Halo Shield: 24 trackers blocked peacefully')">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+            <path d="M12 8v4"></path>
+            <path d="M12 16h.01"></path>
+          </svg>
+        </button>
+        <button class="nav-icon-btn" id="settingsBtn" title="Browser Settings" onclick="showToast('Halo Browser • Heaven Edition 2.0 Settings')">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+        </button>
+        <button class="nav-icon-btn" id="themeToggleBtn" title="Toggle Celestial Twilight / Daylight" onclick="toggleTheme()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Bookmarks Bar -->
+      <div class="bookmarks-bar">
+        <div class="bookmark-item" onclick="showToast('Bookmarks: 12 saved sanctuaries')">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="#f7c948" stroke="#d49d2a" stroke-width="1.8">
+            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+          </svg>
+          <span>Bookmarks</span>
+        </div>
+        <div class="bookmark-divider"></div>
+        <div class="bookmark-item" onclick="goHome()">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="#d99b38" stroke="#8a5c14" stroke-width="1.6">
+            <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+            <polyline points="9 22 9 12 15 12 15 22"></polyline>
+          </svg>
+          <span>Home</span>
+        </div>
+        <div class="bookmark-divider"></div>
+        <div class="bookmark-item" onclick="showToast('Favorites folder opened')">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="#687a96" stroke="#465670" stroke-width="1.6">
+            <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+          </svg>
+          <span>Favorites</span>
+        </div>
+        <div class="bookmark-divider"></div>
+        <div class="bookmark-item" onclick="showToast('Most Visited: YouTube, Google, Wikipedia')">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="#e8b84b" stroke="#8c6419" stroke-width="1.6">
+            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+          </svg>
+          <span>Most Visited</span>
+        </div>
+        <div class="bookmark-divider"></div>
+        <div class="bookmark-item" onclick="showToast('Quick Links ready')">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="#f5b82e" stroke="#b37b12" stroke-width="1.6">
+            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+          </svg>
+          <span>Quick Links</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Browser Viewport -->
+    <main class="browser-viewport">
+      <!-- Atmospheric Sunbeams -->
+      <div class="sunbeams"></div>
+
+      <!-- Centerpiece Content -->
+      <div class="relative z-20 flex flex-col items-center justify-center px-4 w-full max-w-4xl -mt-4 hero-entrance">
+        <!-- Luminous 3D Golden Halo Ring -->
+        <div class="halo-wrapper">
+          <div class="halo-aura"></div>
+          <svg class="halo-ring-svg" viewBox="0 0 220 74" fill="none">
+            <defs>
+              <linearGradient id="haloGoldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#fff8d6"/>
+                <stop offset="30%" stop-color="#ffd966"/>
+                <stop offset="55%" stop-color="#ffffff"/>
+                <stop offset="80%" stop-color="#f2b841"/>
+                <stop offset="100%" stop-color="#fff2b2"/>
+              </linearGradient>
+              <linearGradient id="haloInnerShadow" x1="0%" y1="100%" x2="0%" y2="0%">
+                <stop offset="0%" stop-color="#d48c1c"/>
+                <stop offset="100%" stop-color="#fffbe6"/>
+              </linearGradient>
+            </defs>
+            <!-- Outer Bevel -->
+            <ellipse cx="110" cy="37" rx="96" ry="24" stroke="url(#haloGoldGrad)" stroke-width="11"/>
+            <!-- Inner Rim Highlight -->
+            <ellipse cx="110" cy="36" rx="92" ry="21" stroke="#ffffff" stroke-width="2" stroke-opacity="0.85"/>
+            <!-- Lower Depth Rim -->
+            <ellipse cx="110" cy="39" rx="98" ry="25" stroke="url(#haloInnerShadow)" stroke-width="1.5" stroke-opacity="0.65"/>
+          </svg>
+        </div>
+
+        <!-- HALO Metallic Title + Sparkles -->
+        <div class="relative flex items-center justify-center">
+          <!-- Left Four-Point Star -->
+          <svg class="sparkle-star -left-12 sm:-left-16 top-2" width="26" height="26" viewBox="0 0 24 24" fill="white">
+            <path d="M12 0C12 8.5 15.5 12 24 12C15.5 12 12 15.5 12 24C12 15.5 8.5 12 0 12C8.5 12 12 8.5 12 0Z"/>
+          </svg>
+
+          <h1 class="halo-title">HALO</h1>
+
+          <!-- Right Four-Point Star -->
+          <svg class="sparkle-star -right-12 sm:-right-16 top-1" style="animation-delay: 1.4s;" width="28" height="28" viewBox="0 0 24 24" fill="white">
+            <path d="M12 0C12 8.5 15.5 12 24 12C15.5 12 12 15.5 12 24C12 15.5 8.5 12 0 12C8.5 12 12 8.5 12 0Z"/>
+          </svg>
+        </div>
+
+        <!-- Subtitle -->
+        <div class="subtitle-row">
+          <span class="gold-line"></span>
+          <p class="halo-subtitle">A CALMER PLACE TO BROWSE</p>
+          <span class="gold-line"></span>
+        </div>
+
+        <!-- Frosted Pill Search Bar -->
+        <form class="hero-search-form" onsubmit="handleHeroSearch(event)">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#5e6b82" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" class="flex-shrink-0">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input
+            type="text"
+            id="heroSearchInput"
+            class="hero-search-input"
+            placeholder="Search the web or enter a URL"
+            autocomplete="off"
+          />
+          <button type="submit" class="hero-search-submit" title="Search">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+              <polyline points="12 5 19 12 12 19"></polyline>
+            </svg>
+          </button>
+        </form>
+
+        <!-- 6 Quick Access Frosted Glass Cards -->
+        <div class="shortcuts-grid">
+          <!-- YouTube -->
+          <button class="shortcut-card" onclick="openDestination('YouTube', 'https://www.youtube.com')">
+            <svg width="42" height="30" viewBox="0 0 48 34" fill="none">
+              <rect width="48" height="34" rx="9" fill="#FF0000"/>
+              <polygon points="19,10 19,24 32,17" fill="#FFFFFF"/>
+            </svg>
+            <span class="shortcut-label">YouTube</span>
+          </button>
+
+          <!-- Google -->
+          <button class="shortcut-card" onclick="openDestination('Google', 'https://www.google.com')">
+            <svg width="36" height="36" viewBox="0 0 48 48">
+              <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+              <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+              <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+              <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+            </svg>
+            <span class="shortcut-label">Google</span>
+          </button>
+
+          <!-- Wikipedia -->
+          <button class="shortcut-card" onclick="openDestination('Wikipedia', 'https://www.wikipedia.org')">
+            <svg width="38" height="36" viewBox="0 0 48 44" fill="none">
+              <text x="50%" y="34" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="37" font-weight="500" fill="#111827">W</text>
+            </svg>
+            <span class="shortcut-label">Wikipedia</span>
+          </button>
+
+          <!-- GitHub -->
+          <button class="shortcut-card" onclick="openDestination('GitHub', 'https://github.com')">
+            <svg width="36" height="36" viewBox="0 0 24 24" fill="#111827">
+              <path fill-rule="evenodd" clip-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"/>
+            </svg>
+            <span class="shortcut-label">GitHub</span>
+          </button>
+
+          <!-- Reddit -->
+          <button class="shortcut-card" onclick="openDestination('Reddit', 'https://www.reddit.com')">
+            <svg width="36" height="36" viewBox="0 0 48 48">
+              <circle cx="24" cy="24" r="21" fill="#FF4500"/>
+              <path fill="#FFFFFF" d="M36.5 24c0-1.5-1.2-2.7-2.7-2.7-.7 0-1.4.3-1.9.8-1.9-1.3-4.5-2.1-7.3-2.2l1.3-5.9 4.1.9c.1 1.1 1 2 2.1 2 1.2 0 2.1-.9 2.1-2.1s-.9-2.1-2.1-2.1c-.8 0-1.5.5-1.9 1.2l-4.6-1c-.3-.1-.6.1-.7.4l-1.5 6.6c-2.9.1-5.5.9-7.4 2.2-.5-.5-1.2-.8-1.9-.8-1.5 0-2.7 1.2-2.7 2.7 0 1.1.6 2 1.6 2.4-.1.4-.1.8-.1 1.2 0 4.5 5.2 8.1 11.6 8.1s11.6-3.6 11.6-8.1c0-.4 0-.8-.1-1.2.9-.4 1.5-1.3 1.5-2.4zM18.3 26.2c0-1.1.9-2 2-2s2 .9 2 2-.9 2-2 2-2-.9-2-2zm10.8 5.2c-1.4 1.4-3.7 1.5-5.1 1.5s-3.7-.1-5.1-1.5c-.2-.2-.2-.6 0-.8.2-.2.6-.2.8 0 .9.9 2.7 1.2 4.3 1.2s3.4-.3 4.3-1.2c.2-.2.6-.2.8 0 .2.2.2.6 0 .8zm-.4-3.2c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2z"/>
+            </svg>
+            <span class="shortcut-label">Reddit</span>
+          </button>
+
+          <!-- Google Drive -->
+          <button class="shortcut-card" onclick="openDestination('Drive', 'https://drive.google.com')">
+            <svg width="36" height="34" viewBox="0 0 87.3 78">
+              <path d="M6.6 66.85l3.85 6.65c.8 1.4 1.95 2.5 3.3 3.3l13.75-23.8H0c0 1.55.4 3.1 1.2 4.5l5.4 9.35z" fill="#0066DA"/>
+              <path d="M43.65 25L29.9 1.2c-1.35.8-2.5 1.9-3.3 3.3l-25.4 44A9.06 9.06 0 0 0 0 53h27.5l16.15-28z" fill="#00AC47"/>
+              <path d="M73.55 76.8c1.35-.8 2.5-1.9 3.3-3.3l1.6-2.75 7.65-13.25c.8-1.4 1.2-2.95 1.2-4.5H59.8l5.85 11.5 7.9 12.3z" fill="#EA4335"/>
+              <path d="M43.65 25L57.4 1.2C56.05.4 54.5 0 52.9 0H34.4c-1.6 0-3.15.45-4.5 1.2L43.65 25z" fill="#00832D"/>
+              <path d="M59.8 53H27.5L13.75 76.8c1.35.8 2.9 1.2 4.5 1.2h50.8c1.6 0 3.15-.45 4.5-1.2L59.8 53z" fill="#2684FC"/>
+              <path d="M73.4 26.5l-12.7-22c-.8-1.4-1.95-2.5-3.3-3.3L43.65 25 59.8 53h27.45c0-1.55-.4-3.1-1.2-4.5l-12.65-22z" fill="#FFBA00"/>
+            </svg>
+            <span class="shortcut-label">Drive</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Proxied Page View Overlay (loads sites via studykit.win proxy) -->
+      <div class="web-view-overlay" id="webViewOverlay">
+        <div class="web-view-header">
+          <span class="badge-dot"></span>
+          <div class="header-meta">
+            <div class="header-title" id="previewTitle">Loading…</div>
+            <div class="header-url" id="previewUrl">https://halo.browser</div>
+          </div>
+          <div class="header-actions">
+            <button class="header-btn btn-home" onclick="goHome()" title="Return to New Tab">
+              ← Sanctuary
+            </button>
+            <a id="externalLaunchBtn" href="https://www.google.com" target="_blank" rel="noopener noreferrer"
+               class="header-btn btn-external" title="Open original site in a new window">
+              Open Live ↗
+            </a>
+          </div>
+        </div>
+        <iframe
+          id="proxyFrame"
+          title="Proxied content"
+          sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-modals allow-downloads"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+          allowfullscreen
+        ></iframe>
+      </div>
+
+      <!-- Bottom Status Pills -->
+      <div class="bottom-bar">
+        <div class="status-pill" onclick="showToast('Halo Browser • Heaven Edition 2.0 (Up to date)')">
+          <svg width="22" height="12" viewBox="0 0 44 20" fill="none">
+            <ellipse cx="22" cy="10" rx="18" ry="6" stroke="#e5b342" stroke-width="3.2"/>
+            <ellipse cx="22" cy="9.6" rx="17" ry="5.2" stroke="#ffffff" stroke-width="1"/>
+          </svg>
+          <span>Halo Browser &bull; Heaven Edition 2.0</span>
+        </div>
+
+        <div class="status-pill" onclick="toggleTheme()">
+          <span class="flex items-center gap-1.5">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="#f7c948" stroke="#e09f1f" stroke-width="1.8">
+              <circle cx="12" cy="12" r="5"></circle>
+              <line x1="12" y1="1" x2="12" y2="3"></line>
+              <line x1="12" y1="21" x2="12" y2="23"></line>
+              <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+              <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+              <line x1="1" y1="12" x2="3" y2="12"></line>
+              <line x1="21" y1="12" x2="23" y2="12"></line>
+              <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+              <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+            </svg>
+            <span>72&deg;F &bull; Clear</span>
+          </span>
+          <span class="opacity-35 mx-1">|</span>
+          <span class="flex items-center gap-1">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="#f5b82e" stroke="#c78814" stroke-width="1.6">
+              <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+            </svg>
+            <span>Fast &amp; Secure</span>
+          </span>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Toast Feedback -->
+  <div class="halo-toast" id="haloToast">
+    <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+    <span id="toastText">Welcome to Halo Browser</span>
+  </div>
+
+  <script>
+    // Browser State
+    // Startup page: opens automatically when the browser loads
+    const STARTUP_URL = 'https://javiers-project.lovable.app/';
+    let tabs = [
+      { id: 1, title: 'javiers-project.lovable.app', url: STARTUP_URL, query: '', mode: 'site' }
+    ];
+    let activeTabId = 1;
+    let tabCounter = 1;
+    let toastTimer = null;
+
+    function showToast(msg) {
+      const toast = document.getElementById('haloToast');
+      document.getElementById('toastText').textContent = msg;
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove('show'), 2600);
+    }
+
+    function renderTabs() {
+      const container = document.getElementById('tabsContainer');
+      container.innerHTML = '';
+
+      tabs.forEach(tab => {
+        const isActive = tab.id === activeTabId;
+        const tabEl = document.createElement('div');
+        tabEl.className = `browser-tab ${isActive ? 'active' : ''}`;
+        tabEl.onclick = () => switchTab(tab.id);
+
+        tabEl.innerHTML = `
+          <svg width="18" height="11" viewBox="0 0 44 22" fill="none" class="flex-shrink-0">
+            <ellipse cx="22" cy="11" rx="17" ry="6" stroke="#eab949" stroke-width="3.4"/>
+            <ellipse cx="22" cy="10.5" rx="16" ry="5.2" stroke="#ffffff" stroke-width="1.1"/>
+          </svg>
+          <span class="tab-title">${escapeHtml(tab.title)}</span>
+          <span class="tab-close" title="Close Tab" onclick="closeTab(event, ${tab.id})">&times;</span>
+        `;
+        container.appendChild(tabEl);
+      });
+
+      syncViewportWithActiveTab();
+    }
+
+    /** Build proxy URL: https://studykit.win/p/https/example.com */
+    function toProxyUrl(url) {
+      if (!url) return '';
+      const stripped = url.replace(/^https?:\/\//i, '');
+      return `https://studykit.win/p/https/${stripped}`;
+    }
+
+    function syncViewportWithActiveTab() {
+      const current = tabs.find(t => t.id === activeTabId);
+      if (!current) return;
+
+      const omnibox = document.getElementById('omniboxInput');
+      const overlay = document.getElementById('webViewOverlay');
+      const frame = document.getElementById('proxyFrame');
+
+      omnibox.value = current.url || '';
+
+      if (current.mode === 'home') {
+        overlay.classList.remove('active');
+        // Unload iframe to free resources when returning home
+        if (frame && frame.src && frame.src !== 'about:blank') {
+          frame.src = 'about:blank';
+        }
+      } else {
+        overlay.classList.add('active');
+        document.getElementById('previewTitle').textContent = current.title;
+        document.getElementById('previewUrl').textContent = current.url;
+        document.getElementById('externalLaunchBtn').href = current.url;
+
+        const proxySrc = toProxyUrl(current.url);
+        if (frame && frame.src !== proxySrc) {
+          frame.src = proxySrc;
+        }
+      }
+    }
+
+    function createNewTab() {
+      tabCounter++;
+      const newTab = { id: tabCounter, title: 'New Tab', url: '', query: '', mode: 'home' };
+      tabs.push(newTab);
+      activeTabId = newTab.id;
+      renderTabs();
+      document.getElementById('heroSearchInput').value = '';
+      document.getElementById('heroSearchInput').focus();
+    }
+
+    function switchTab(id) {
+      activeTabId = id;
+      renderTabs();
+    }
+
+    function closeTab(event, id) {
+      event.stopPropagation();
+      if (tabs.length === 1) {
+        tabs[0] = { id: 1, title: 'New Tab', url: '', query: '', mode: 'home' };
+        activeTabId = 1;
+        renderTabs();
+        return;
+      }
+      const idx = tabs.findIndex(t => t.id === id);
+      tabs = tabs.filter(t => t.id !== id);
+      if (activeTabId === id) {
+        activeTabId = tabs[Math.max(0, idx - 1)].id;
+      }
+      renderTabs();
+    }
+
+    function openDestination(title, url) {
+      const current = tabs.find(t => t.id === activeTabId);
+      if (!current) return;
+      current.title = title;
+      current.url = url;
+      current.mode = 'site';
+      renderTabs();
+    }
+
+    function processQueryOrUrl(raw) {
+      const input = raw.trim();
+      if (!input) return;
+
+      const current = tabs.find(t => t.id === activeTabId);
+      if (!current) return;
+
+      const looksLikeUrl = /^(https?:\/\/)?([a-zA-Z0-9-]+\.)+[a-zA-Z]{2,}(\/.*)?$/.test(input);
+      if (looksLikeUrl) {
+        const fullUrl = input.startsWith('http') ? input : `https://${input}`;
+        const cleanHost = fullUrl.replace(/^https?:\/\/(www\.)?/, '').split('/')[0];
+        current.title = cleanHost;
+        current.url = fullUrl;
+        current.mode = 'site';
+      } else {
+        current.title = `${input} - Search`;
+        current.query = input;
+        current.url = `https://www.google.com/search?q=${encodeURIComponent(input)}`;
+        current.mode = 'search';
+      }
+      renderTabs();
+    }
+
+    function handleHeroSearch(e) {
+      e.preventDefault();
+      const val = document.getElementById('heroSearchInput').value;
+      processQueryOrUrl(val);
+    }
+
+    function handleOmniboxSubmit(e) {
+      e.preventDefault();
+      const val = document.getElementById('omniboxInput').value;
+      processQueryOrUrl(val);
+    }
+
+    function goHome() {
+      const current = tabs.find(t => t.id === activeTabId);
+      if (!current) return;
+      current.title = 'New Tab';
+      current.url = '';
+      current.query = '';
+      current.mode = 'home';
+      document.getElementById('heroSearchInput').value = '';
+      renderTabs();
+    }
+
+    function navigateBack() {
+      const current = tabs.find(t => t.id === activeTabId);
+      if (current && current.mode !== 'home') {
+        goHome();
+      } else {
+        showToast('Already at Halo Sanctuary');
+      }
+    }
+
+    function reloadCurrentTab() {
+      const icon = document.getElementById('reloadIcon');
+      icon.style.transform = 'rotate(360deg)';
+      setTimeout(() => { icon.style.transform = 'rotate(0deg)'; }, 520);
+
+      const current = tabs.find(t => t.id === activeTabId);
+      const frame = document.getElementById('proxyFrame');
+      if (current && current.mode !== 'home' && frame && current.url) {
+        // Force reload through the proxy
+        frame.src = 'about:blank';
+        setTimeout(() => {
+          frame.src = toProxyUrl(current.url);
+        }, 40);
+        showToast('Refreshed via Halo Proxy');
+      } else {
+        showToast('Refreshed peacefully');
+      }
+    }
+
+    function toggleTheme() {
+      const isTwilight = document.body.classList.toggle('twilight-mode');
+      showToast(isTwilight ? 'Celestial Twilight theme enabled' : 'Heavenly Daylight theme enabled');
+    }
+
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      } else {
+        document.exitFullscreen().catch(() => {});
+      }
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    // Initialize initial tab state
+    renderTabs();
+
+    // Cursor-reactive ambient sunlight shimmer
+    const browserWindow = document.getElementById('browserWindow');
+    browserWindow.addEventListener('mousemove', (e) => {
+      const rect = browserWindow.getBoundingClientRect();
+      const x = ((e.clientX - rect.left) / rect.width) * 100;
+      const y = ((e.clientY - rect.top) / rect.height) * 100;
+      browserWindow.style.setProperty('--mouse-x', `${x.toFixed(1)}%`);
+      browserWindow.style.setProperty('--mouse-y', `${y.toFixed(1)}%`);
+    });
+
+    // Subtle Floating Golden Dust Motes & Sparkles Canvas
+    (function initCelestialParticles() {
+      const canvas = document.getElementById('celestialParticles');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      let width = (canvas.width = window.innerWidth);
+      let height = (canvas.height = window.innerHeight);
+
+      window.addEventListener('resize', () => {
+        width = canvas.width = window.innerWidth;
+        height = canvas.height = window.innerHeight;
+      });
+
+      const motes = Array.from({ length: 38 }, () => ({
+        x: Math.random() * width,
+        y: Math.random() * height,
+        r: Math.random() * 2.1 + 0.7,
+        vx: (Math.random() - 0.5) * 0.22,
+        vy: -(Math.random() * 0.28 + 0.08),
+        phase: Math.random() * Math.PI * 2,
+        speed: Math.random() * 0.025 + 0.012
+      }));
+
+      function animateMotes() {
+        ctx.clearRect(0, 0, width, height);
+        for (const m of motes) {
+          m.x += m.vx;
+          m.y += m.vy;
+          m.phase += m.speed;
+
+          if (m.y < -10) {
+            m.y = height + 10;
+            m.x = Math.random() * width;
+          }
+          if (m.x < -10) m.x = width + 10;
+          if (m.x > width + 10) m.x = -10;
+
+          const alpha = 0.25 + ((Math.sin(m.phase) + 1) / 2) * 0.55;
+          const grad = ctx.createRadialGradient(m.x, m.y, 0, m.x, m.y, m.r * 3.2);
+          grad.addColorStop(0, `rgba(255, 250, 226, ${alpha})`);
+          grad.addColorStop(0.5, `rgba(255, 224, 140, ${alpha * 0.45})`);
+          grad.addColorStop(1, 'rgba(255, 224, 140, 0)');
+
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(m.x, m.y, m.r * 3.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        requestAnimationFrame(animateMotes);
+      }
+
+      animateMotes();
+    })();
+  </script>
+</body>
+</html>
